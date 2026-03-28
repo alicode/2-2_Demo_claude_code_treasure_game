@@ -85,9 +85,14 @@ export default function App() {
       <div className="mb-8">
         <div className="text-2xl text-center p-4 bg-amber-200/80 backdrop-blur-sm rounded-lg shadow-lg border-2 border-amber-400">
           <span className="text-amber-900">Current Score: </span>
-          <span className={`${score >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+          <span className={`${score > 0 ? 'text-green-600' : score < 0 ? 'text-red-600' : 'text-yellow-600'}`}>
             ${score}
           </span>
+          {gameEnded && (
+            <div className={`text-xl font-bold mt-1 ${score > 0 ? 'text-green-600' : score < 0 ? 'text-red-600' : 'text-yellow-600'}`}>
+              {score > 0 ? 'Win' : score < 0 ? 'Loss' : 'Tie'}
+            </div>
+          )}
         </div>
       </div>
 
