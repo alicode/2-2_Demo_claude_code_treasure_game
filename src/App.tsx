@@ -39,7 +39,12 @@ export default function App() {
 
   const openBox = (boxId: number) => {
     if (gameEnded) return;
-    
+
+    const targetBox = boxes.find(box => box.id === boxId && !box.isOpen);
+    if (targetBox) {
+      new Audio(targetBox.hasTreasure ? chestOpenSound : evilLaughSound).play();
+    }
+
     setBoxes(prevBoxes => {
       const updatedBoxes = prevBoxes.map(box => {
         if (box.id === boxId && !box.isOpen) {
