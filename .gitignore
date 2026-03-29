@@ -147,3 +147,4 @@ backend/.venv/
 backend/treasure_game.db
 backend/__pycache__/
 backend/*.pyc
+.vercel
