@@ -1,87 +1,119 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { initDatabase, createUser, findUserByUsername, findUserPasswordHash, saveGameScore, getScoresByUserId } from '../lib/db';
-import { hashPassword } from '../lib/crypto';
+import type { ReactNode } from 'react';
 import type { User, GameScore } from '../lib/types';
+import {
+  getToken,
+  setToken,
+  clearToken,
+  apiMe,
+  apiLogin,
+  apiRegister,
+  apiSaveScore,
+  apiGetScores,
+} from '../lib/api';
 
 interface AuthContextValue {
   currentUser: User | null;
   isGuest: boolean;
   isDbReady: boolean;
-  login: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  logout: () => void;
-  saveScore: (score: number, result: 'win' | 'loss' | 'tie') => void;
-  getScoreHistory: () => GameScore[];
+  login(username: string, password: string): Promise<{ success: boolean; error?: string }>;
+  register(username: string, password: string): Promise<{ success: boolean; error?: string }>;
+  logout(): void;
+  saveScore(score: number, result: 'win' | 'loss' | 'tie'): Promise<void>;
+  getScoreHistory(): GameScore[];
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [scoreCache, setScoreCache] = useState<GameScore[]>([]);
   const [isDbReady, setIsDbReady] = useState(false);
 
-  useEffect(() => {
-    initDatabase().then(() => setIsDbReady(true));
-  }, []);
-
-  async function login(username: string, password: string) {
-    const hash = await hashPassword(password);
-    const storedHash = findUserPasswordHash(username);
-    if (!storedHash) return { success: false, error: '用戶名不存在' };
-    if (storedHash !== hash) return { success: false, error: '密碼錯誤' };
-    const user = findUserByUsername(username);
-    setCurrentUser(user);
-    return { success: true };
-  }
-
-  async function register(username: string, password: string) {
-    if (!username.trim()) return { success: false, error: '用戶名不能為空' };
-    if (password.length < 4) return { success: false, error: '密碼至少需要4個字元' };
-    const existing = findUserByUsername(username);
-    if (existing) return { success: false, error: '用戶名已被使用' };
-    try {
-      const hash = await hashPassword(password);
-      createUser(username, hash);
-      const user = findUserByUsername(username);
-      setCurrentUser(user);
-      return { success: true };
-    } catch {
-      return { success: false, error: '註冊失敗，請再試一次' };
+  async function loadScores() {
+    const result = await apiGetScores();
+    if (result.success && result.scores) {
+      setScoreCache(result.scores);
     }
   }
 
-  function logout() {
-    setCurrentUser(null);
+  useEffect(() => {
+    const token = getToken();
+    if (!token) {
+      setIsDbReady(true);
+      return;
+    }
+    apiMe().then(async (result) => {
+      if (result.success && result.user) {
+        setCurrentUser(result.user);
+        await loadScores();
+      } else {
+        clearToken();
+      }
+      setIsDbReady(true);
+    });
+  }, []);
+
+  async function login(username: string, password: string) {
+    const result = await apiLogin(username, password);
+    if (result.success && result.user && result.token) {
+      setToken(result.token);
+      setCurrentUser(result.user);
+      await loadScores();
+      return { success: true };
+    }
+    return { success: false, error: result.error };
   }
 
-  function saveScore(score: number, result: 'win' | 'loss' | 'tie') {
+  async function register(username: string, password: string) {
+    const result = await apiRegister(username, password);
+    if (result.success && result.user && result.token) {
+      setToken(result.token);
+      setCurrentUser(result.user);
+      setScoreCache([]);
+      return { success: true };
+    }
+    return { success: false, error: result.error };
+  }
+
+  function logout() {
+    clearToken();
+    setCurrentUser(null);
+    setScoreCache([]);
+  }
+
+  async function saveScore(score: number, result: 'win' | 'loss' | 'tie'): Promise<void> {
     if (!currentUser) return;
-    saveGameScore(currentUser.id, score, result);
+    const res = await apiSaveScore(score, result);
+    if (res.success) {
+      await loadScores();
+    }
   }
 
   function getScoreHistory(): GameScore[] {
-    if (!currentUser) return [];
-    return getScoresByUserId(currentUser.id);
+    return scoreCache;
   }
 
   return (
-    <AuthContext.Provider value={{
-      currentUser,
-      isGuest: !currentUser,
-      isDbReady,
-      login,
-      register,
-      logout,
-      saveScore,
-      getScoreHistory,
-    }}>
+    <AuthContext.Provider
+      value={{
+        currentUser,
+        isGuest: !currentUser,
+        isDbReady,
+        login,
+        register,
+        logout,
+        saveScore,
+        getScoreHistory,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
 }

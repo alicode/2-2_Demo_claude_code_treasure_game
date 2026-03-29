@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Button } from './ui/button';
 import { useAuth } from '../context/AuthContext';
@@ -17,11 +17,12 @@ const resultEmoji = { win: '🎉', loss: '💀', tie: '😐' };
 export function GameOverScreen({ score, result, onNavigate }: Props) {
   const { currentUser, saveScore } = useAuth();
   const saved = useRef(false);
+  const [scoreSaved, setScoreSaved] = useState(false);
 
   useEffect(() => {
     if (currentUser && !saved.current) {
-      saveScore(score, result);
       saved.current = true;
+      saveScore(score, result).then(() => setScoreSaved(true));
     }
   }, []);
 
@@ -43,10 +44,13 @@ export function GameOverScreen({ score, result, onNavigate }: Props) {
             最終分數：
             <span className={resultColors[result]}>${score}</span>
           </p>
-          {currentUser && (
+          {currentUser && scoreSaved && (
             <p className="text-sm text-amber-600 mt-3">
               分數已儲存至 {currentUser.username} 的記錄
             </p>
+          )}
+          {currentUser && !scoreSaved && (
+            <p className="text-sm text-amber-500 mt-3">儲存分數中...</p>
           )}
           {!currentUser && (
             <p className="text-sm text-amber-500 mt-3">

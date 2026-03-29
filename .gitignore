@@ -141,3 +141,9 @@ vite.config.ts.timestamp-*
 build/
 */.DS_Store
 .vercel/
+
+# Python backend
+backend/.venv/
+backend/treasure_game.db
+backend/__pycache__/
+backend/*.pyc
