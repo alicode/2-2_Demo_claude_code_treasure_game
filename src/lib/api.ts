@@ -1,7 +1,7 @@
 import type { User, GameScore } from './types';
 
 const TOKEN_KEY = 'treasure-game-token';
-const API_BASE = '/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);

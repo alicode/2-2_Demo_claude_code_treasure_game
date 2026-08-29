@@ -1,9 +1,11 @@
+import os
+
 import jwt
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from flask import request, jsonify, g
 
-JWT_SECRET = "treasure-game-secret-key-change-in-production"
+JWT_SECRET = os.environ.get("JWT_SECRET", "treasure-game-secret-key-change-in-production")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRY_HOURS = 24
 

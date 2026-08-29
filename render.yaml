@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: treasure-game-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --no-install-project
+    startCommand: uv run gunicorn --bind 0.0.0.0:$PORT app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: CORS_ORIGINS
+        value: https://treasure-game-demo.vercel.app
+      - key: JWT_SECRET
+        generateValue: true

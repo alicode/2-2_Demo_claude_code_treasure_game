@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, jsonify, request, g
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -7,15 +9,23 @@ from auth import create_token, require_auth
 
 app = Flask(__name__)
 
+allowed_origins = ["http://localhost:3000"]
+extra_origins = os.environ.get("CORS_ORIGINS", "")
+if extra_origins:
+    allowed_origins.extend(origin.strip() for origin in extra_origins.split(",") if origin.strip())
+
 CORS(app, resources={
     r"/api/*": {
-        "origins": ["http://localhost:3000"],
+        "origins": allowed_origins,
         "methods": ["GET", "POST", "OPTIONS"],
         "allow_headers": ["Content-Type", "Authorization"],
     }
 })
 
 app.teardown_appcontext(close_db)
+
+with app.app_context():
+    init_db()
 
 
 @app.post("/api/register")
@@ -93,6 +103,4 @@ def get_scores():
 
 
 if __name__ == "__main__":
-    with app.app_context():
-        init_db()
     app.run(host="0.0.0.0", port=5000, debug=True)
