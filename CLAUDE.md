@@ -78,3 +78,8 @@ No test runner, TypeScript compiler check, or linter is configured in this proje
 - Animations via `motion/react` (the `motion` package, not `framer-motion`)
 
 **Vite config note:** `vite.config.ts` includes versioned package aliases (e.g. `'vaul@1.1.2': 'vaul'`) — Figma-generated pattern; do not remove them.
+
+### Deployment
+
+- `/deploy_vercel` (custom slash command, `.claude/commands/deploy_vercel.md`) builds and deploys only the **frontend** to Vercel (`vercel.json` sets `outputDirectory: build`).
+- The Flask backend is not deployed by this command — after a Vercel deploy, `/api/*` calls fail until `backend/` is hosted separately (e.g. Render/Railway) and the frontend's API base URL is updated.
