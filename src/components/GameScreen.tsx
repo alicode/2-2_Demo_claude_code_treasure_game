@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function GameScreen({ onGameEnd, onBackToMenu }: Props) {
-  const { currentUser } = useAuth();
+  const { currentUser, logout } = useAuth();
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [gameEnded, setGameEnded] = useState(false);
   const scoreRef = useRef(0);
@@ -75,8 +75,26 @@ export function GameScreen({ onGameEnd, onBackToMenu }: Props) {
     });
   };
 
+  const handleLogout = () => {
+    logout();
+    onBackToMenu();
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-amber-100 flex flex-col items-center justify-center p-8">
+    <div className="relative min-h-screen bg-gradient-to-b from-amber-50 to-amber-100 flex flex-col items-center justify-center p-8">
+      {currentUser && (
+        <div className="absolute top-4 right-4 flex items-center gap-2 text-sm">
+          <span className="text-amber-800">{currentUser.username}</span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-amber-600 hover:text-amber-800 underline"
+          >
+            /登出
+          </button>
+        </div>
+      )}
+
       <div className="text-center mb-8">
         <h1 className="text-4xl mb-2 text-amber-900">🏴‍☠️ Treasure Hunt 🏴‍☠️</h1>
         {currentUser ? (
@@ -93,6 +111,11 @@ export function GameScreen({ onGameEnd, onBackToMenu }: Props) {
           <span className={scoreDisplay > 0 ? 'text-green-600' : scoreDisplay < 0 ? 'text-red-600' : 'text-yellow-600'}>
             ${scoreDisplay}
           </span>
+          {gameEnded && (
+            <div className={`text-lg mt-1 ${scoreDisplay > 0 ? 'text-green-600' : scoreDisplay < 0 ? 'text-red-600' : 'text-yellow-600'}`}>
+              {scoreDisplay > 0 ? 'Win' : scoreDisplay < 0 ? 'Loss' : 'Tie'}
+            </div>
+          )}
         </div>
       </div>
 

@@ -4,8 +4,21 @@ from flask import Flask, jsonify, request, g
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from database import init_db, close_db, create_user, find_user_by_username, find_user_by_id, save_game_score, get_scores_by_user_id
-from auth import create_token, require_auth
+from database import (
+    init_db, close_db, create_user, find_user_by_username, find_user_by_id,
+    save_game_score, get_scores_by_user_id, list_all_users, delete_user,
+    count_admins, get_all_scores_with_username,
+)
+from auth import create_token, require_auth, require_admin
+
+
+def serialize_user(user: dict) -> dict:
+    return {
+        "id": user["id"],
+        "username": user["username"],
+        "created_at": user["created_at"],
+        "is_admin": bool(user["is_admin"]),
+    }
 
 app = Flask(__name__)
 
@@ -50,7 +63,7 @@ def register():
 
     user = find_user_by_id(user_id)
     token = create_token(user_id, username)
-    return jsonify({"token": token, "user": user}), 201
+    return jsonify({"token": token, "user": serialize_user(user)}), 201
 
 
 @app.post("/api/login")
@@ -65,9 +78,8 @@ def login():
     if not check_password_hash(user_row["password_hash"], password):
         return jsonify({"error": "密碼錯誤"}), 401
 
-    user = {"id": user_row["id"], "username": user_row["username"], "created_at": user_row["created_at"]}
     token = create_token(user_row["id"], user_row["username"])
-    return jsonify({"token": token, "user": user}), 200
+    return jsonify({"token": token, "user": serialize_user(user_row)}), 200
 
 
 @app.get("/api/me")
@@ -76,7 +88,7 @@ def me():
     user = find_user_by_id(g.user_id)
     if not user:
         return jsonify({"error": "用戶不存在"}), 404
-    return jsonify(user), 200
+    return jsonify(serialize_user(user)), 200
 
 
 @app.post("/api/scores")
@@ -99,6 +111,39 @@ def add_score():
 @require_auth
 def get_scores():
     scores = get_scores_by_user_id(g.user_id)
+    return jsonify({"scores": scores}), 200
+
+
+@app.get("/api/admin/users")
+@require_auth
+@require_admin
+def admin_list_users():
+    users = list_all_users()
+    return jsonify({"users": [serialize_user(u) for u in users]}), 200
+
+
+@app.delete("/api/admin/users/<int:user_id>")
+@require_auth
+@require_admin
+def admin_delete_user(user_id):
+    if user_id == g.user_id:
+        return jsonify({"error": "不能刪除自己"}), 400
+
+    target = find_user_by_id(user_id)
+    if not target:
+        return jsonify({"error": "用戶不存在"}), 404
+    if target["is_admin"] and count_admins() <= 1:
+        return jsonify({"error": "不能刪除最後一個管理者"}), 400
+
+    delete_user(user_id)
+    return jsonify({"message": "用戶已刪除"}), 200
+
+
+@app.get("/api/admin/scores")
+@require_auth
+@require_admin
+def admin_list_scores():
+    scores = get_all_scores_with_username()
     return jsonify({"scores": scores}), 200
 
 

@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function MainMenu({ onNavigate }: Props) {
-  const { currentUser, logout, isDbReady } = useAuth();
+  const { currentUser, logout, isDbReady, isAdmin } = useAuth();
 
   if (!isDbReady) {
     return (
@@ -51,6 +51,15 @@ export function MainMenu({ onNavigate }: Props) {
               >
                 查看歷史分數
               </Button>
+              {isAdmin && (
+                <Button
+                  variant="outline"
+                  className="w-full border-amber-400 text-amber-800 hover:bg-amber-100 text-base py-5"
+                  onClick={() => onNavigate('admin')}
+                >
+                  管理後台
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 className="w-full text-amber-600 hover:text-amber-800 hover:bg-amber-100"

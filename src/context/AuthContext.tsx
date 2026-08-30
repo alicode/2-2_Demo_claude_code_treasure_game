@@ -15,6 +15,7 @@ import {
 interface AuthContextValue {
   currentUser: User | null;
   isGuest: boolean;
+  isAdmin: boolean;
   isDbReady: boolean;
   login(username: string, password: string): Promise<{ success: boolean; error?: string }>;
   register(username: string, password: string): Promise<{ success: boolean; error?: string }>;
@@ -99,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         currentUser,
         isGuest: !currentUser,
+        isAdmin: !!currentUser?.is_admin,
         isDbReady,
         login,
         register,

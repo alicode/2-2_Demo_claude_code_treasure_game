@@ -5,6 +5,7 @@ import { AuthForm } from './components/AuthForm';
 import { GameScreen } from './components/GameScreen';
 import { GameOverScreen } from './components/GameOverScreen';
 import { ScoreHistory } from './components/ScoreHistory';
+import { AdminPanel } from './components/AdminPanel';
 import type { AppScreen } from './lib/types';
 
 function AppContent() {
@@ -49,6 +50,10 @@ function AppContent() {
 
   if (screen === 'score-history') {
     return <ScoreHistory onNavigate={setScreen} />;
+  }
+
+  if (screen === 'admin') {
+    return <AdminPanel onNavigate={setScreen} />;
   }
 
   return <MainMenu onNavigate={setScreen} />;

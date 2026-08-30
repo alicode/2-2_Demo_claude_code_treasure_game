@@ -39,3 +39,15 @@ def require_auth(f):
         g.username = payload["username"]
         return f(*args, **kwargs)
     return decorated
+
+
+def require_admin(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        from database import find_user_by_id
+
+        user = find_user_by_id(g.user_id)
+        if not user or not user["is_admin"]:
+            return jsonify({"error": "需要管理者權限"}), 403
+        return f(*args, **kwargs)
+    return decorated
